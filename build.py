@@ -3003,6 +3003,7 @@ OLD_URL_REDIRECTS = {
     "enperfeitas-store/p/punchingcradlediy": "shop.html", "enperfeitas-store/p/punchingcradle": "shop.html",
     "enperfeitas-store/p/spacers": "shop.html", "enperfeitas-store/p/corner-cutting-jig": "shop.html",
     "enperfeitas-store/p/bookbindingtoolskit": "shop.html", "enperfeitas-store/p/concertina-tutorial": "shop.html",
+    "enperfeitas-store/bespoke": "bespoke-binding.html", "enperfeitas-store/p/box02": "bespoke-boxes.html",
 }
 for _old, _new in OLD_URL_REDIRECTS.items():
     _t = "https://enperfeitas.com/" + _new
