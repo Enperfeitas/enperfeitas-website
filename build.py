@@ -892,7 +892,8 @@ def _membership_jsonld():
             }
         elements.append({
             "@type": "ListItem", "position": position,
-            "item": {"@type": "Product", "name": name, "description": description, "brand": BRAND, "offers": offer},
+            # A membership is a service, not goods: no shipping and no returns, so it is not listed as a Product.
+            "item": {"@type": "Service", "name": name, "description": description, "brand": BRAND, "offers": offer},
         })
     return {"@context": "https://schema.org", "@type": "ItemList", "name": "Studio membership options at Enperfeitas Studio", "itemListElement": elements}
 
@@ -2050,6 +2051,32 @@ body = f"""
 """
 # Structured data for the shop: every product, built from the same PRODUCTS list the
 # page uses, so the name, the description and the price always match what people see.
+# Where the studio ships (Shipping Info: Europe, the UK and the US) and the 14-day return
+# window (Refunds and Returns). Google asks for both on every product offer.
+SHIP_COUNTRIES = ["SE", "DK", "FI", "NO", "IS", "DE", "AT", "BE", "BG", "HR", "CY", "CZ", "EE", "FR", "GR", "HU", "IE",
+                  "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "CH", "GB", "US"]
+
+def _return_policy(digital):
+    policy = {"@type": "MerchantReturnPolicy", "applicableCountry": SHIP_COUNTRIES,
+              "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow", "merchantReturnDays": 14,
+              "merchantReturnLink": SITE_URL + "/refund-policy.html"}
+    if not digital:
+        # goods go back by post, and the buyer pays the postage
+        policy["returnMethod"] = "https://schema.org/ReturnByMail"
+        policy["returnFees"] = "https://schema.org/ReturnShippingFees"
+    return policy
+
+def _shipping(digital):
+    days = (0, 0) if digital else (3, 7)        # downloads arrive by email; parcels 3 to 7 business days in all
+    details = {"@type": "OfferShippingDetails",
+               "shippingDestination": [{"@type": "DefinedRegion", "addressCountry": c} for c in SHIP_COUNTRIES],
+               "deliveryTime": {"@type": "ShippingDeliveryTime",
+                                "handlingTime": {"@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY"},
+                                "transitTime": {"@type": "QuantitativeValue", "minValue": days[0], "maxValue": days[1], "unitCode": "DAY"}}}
+    if digital:
+        details["shippingRate"] = {"@type": "MonetaryAmount", "value": 0, "currency": "SEK"}
+    return details
+
 def _shop_jsonld():
     elements = []
     for position, p in enumerate(PRODUCTS, 1):
@@ -2062,6 +2089,8 @@ def _shop_jsonld():
         else:
             offer = {"@type": "Offer", "price": amount, "priceCurrency": "SEK",
                      "availability": "https://schema.org/InStock", "url": SITE_URL + "/shop.html", "seller": SELLER}
+        offer["shippingDetails"] = _shipping(p["digital"])
+        offer["hasMerchantReturnPolicy"] = _return_policy(p["digital"])
         elements.append({
             "@type": "ListItem", "position": position,
             "item": {
