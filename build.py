@@ -262,6 +262,9 @@ def _mark_new_tab_links(html_text):
     return re.sub(r'(<a\b[^>]*target="_blank"[^>]*>)(.*?)</a>', fix, html_text, flags=re.S)
 
 
+WIDE_PAGES = {"index.html", "latest-work.html", "shop.html", "tools.html"}
+
+
 def page(filename, title, description, body, active=None, robots=None, extra_css=None, extra_head="",
          body_class="", pre_header="", footer_html=None, extra_js="", jsonld=None):
     # body_class, pre_header, footer_html and extra_js are only used by the home page:
@@ -276,6 +279,10 @@ def page(filename, title, description, body, active=None, robots=None, extra_css
     legal = " &middot; ".join(f'<a href="{href}">{label}</a>' for href, label in LEGAL_LINKS)
     robots_tag = f'<meta name="robots" content="{robots}">\n' if robots else ""
     extra_css_tag = f'<link rel="stylesheet" href="css/{extra_css}">\n' if extra_css else ""
+    # Dec 2026: only these pages use the wide (1440px) layout for photos and cards.
+    # Every other page keeps the original 1140px width with 32px side spacing.
+    if filename in WIDE_PAGES:
+        body_class = (body_class + " page-wide").strip()
     body_attr = f' class="{body_class}"' if body_class else ""
     # structured data for Google: one or more JSON-LD blocks, written into the <head>
     jsonld_tag = ""
