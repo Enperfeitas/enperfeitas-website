@@ -6,3 +6,6 @@ Thumbs.db
 downloads/
 dist/downloads/
 *.pdf
+
+# Scratch build used to check changes before publishing
+_check-build/

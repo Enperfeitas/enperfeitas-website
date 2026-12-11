@@ -21,5 +21,9 @@ Also on this page (not a price, but money-related): 50% deposit to begin the wor
 | Slipcases | Starting from 2,300 kr. | Each project is quoted individually based on scope and materials. |
 | Clamshell Boxes | Starting from 2,800 kr. | Each project is quoted individually based on scope and materials. |
 
-## Checked: these figures appear only on the two pages above
+## Personalise journey (personalise.html)
+
+The brief at the end of the journey repeats the "starting from" figures above (albums 3,300 kr; portfolios 1,600 kr, slipcases 2,300 kr, clamshell boxes 2,800 kr). They live in `PJ_GUIDE` in build.py: change them there too when a price changes.
+
+## Checked: these figures appear only on the pages above
 The Shop ("From 75 kr", "From 90 kr") and Studio ("From 1,200 SEK", "From 1,500 SEK") pages have their own, separate prices.

@@ -1,0 +1,313 @@
+/* ---------------------------------------------------------------------
+   Personalise: the guided commission journey (personalise.html).
+   One question per screen, on a white page, in a calm reading column.
+   Choices reuse the site's .chip and .swatch styles from style.css.
+   Colour lives only in the cards; the page itself stays white. */
+
+.pj-section { padding: 48px 0 96px; }
+.pj-wrap { max-width: 760px; }
+
+/* progress: chapter name and a thin line */
+.pj-progress {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 32px;
+}
+.pj-progress-label {
+  font-size: var(--fs-cap);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.pj-progress-track {
+  flex: 1;
+  height: 2px;
+  background: var(--line);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.pj-progress-bar {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  transition: width 0.5s ease;
+}
+
+/* a step */
+.pj-step { animation: pj-in 0.45s ease both; }
+@keyframes pj-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pj-step { animation: none; }
+  .pj-progress-bar { transition: none; }
+}
+
+.pj-kicker {
+  font-size: var(--fs-cap);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 10px;
+}
+.pj-q {
+  border: none;
+  padding: 0;
+  font-size: var(--fs-h1);
+  line-height: 1.15;
+  margin: 0 0 14px;
+  text-align: left;
+}
+.pj-q:focus, .pj-title:focus { outline: none; }
+.pj-intro { color: var(--muted); max-width: 560px; margin: 0 0 36px; text-align: left; }
+.pj-step .option-group h3 { font-size: var(--fs-p1); font-family: "Roboto", Arial, sans-serif; font-weight: 500; margin: 0 0 12px; }
+.pj-step .option-group { margin-bottom: 36px; }
+.pj-step p { text-align: left; }
+
+/* welcome */
+.pj-welcome-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 56px;
+  align-items: center;
+}
+.pj-welcome-img {
+  border-radius: 6px;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  background: #f4f1ec;
+}
+.pj-welcome-img img { width: 100%; height: 100%; object-fit: cover; }
+.pj-title { font-size: var(--fs-h1); line-height: 1.1; margin: 0 0 22px; text-align: left; }
+.pj-signature {
+  font-family: "Roboto Slab", Georgia, serif;
+  font-style: italic;
+  margin: 6px 0 22px;
+}
+.pj-meta {
+  list-style: none;
+  padding: 18px 0 0;
+  margin: 0 0 18px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--fs-p2);
+}
+.pj-meta li { padding-left: 18px; position: relative; margin-bottom: 4px; }
+.pj-meta li::before {
+  content: "";
+  position: absolute; left: 0; top: 0.62em;
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent);
+}
+.pj-resume {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px 20px;
+  margin-bottom: 14px;
+}
+.pj-resume p { margin: 0 0 4px; }
+.pj-resume .btn { margin-right: 14px; }
+.pj-resume:not([hidden]) ~ #pj-begin { display: none; }
+
+@media (max-width: 760px) {
+  .pj-welcome-grid { grid-template-columns: 1fr; gap: 28px; }
+  .pj-welcome-img { aspect-ratio: 4 / 3; }
+}
+
+/* piece cards (step 1) */
+.pj-make-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.pj-make {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #fff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  height: 100%;
+}
+.pj-make:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,0.06); }
+.pj-make-img { display: block; aspect-ratio: 4 / 3; background: #f4f1ec; overflow: hidden; }
+.pj-make-img img { width: 100%; height: 100%; object-fit: cover; }
+.pj-make-body { display: block; padding: 16px 18px 20px; }
+.pj-make-title { display: block; font-family: "Roboto Slab", Georgia, serif; font-weight: 700; margin-bottom: 6px; }
+.pj-make-desc { display: block; color: var(--muted); font-size: var(--fs-p2); line-height: 1.5; }
+.chip-input:checked + .pj-make { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.chip-input:checked + .pj-make .pj-make-title { color: var(--accent); }
+.chip-input:focus-visible + .pj-make { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 760px) {
+  .pj-make-grid { grid-template-columns: 1fr; }
+  .pj-make { flex-direction: row; }
+  .pj-make-img { width: 38%; flex-shrink: 0; aspect-ratio: auto; }
+}
+
+/* text fields */
+.pj-label { display: block; font-weight: 500; margin-bottom: 8px; }
+.pj-optional { font-weight: 400; color: var(--muted); font-size: var(--fs-p2); margin-left: 6px; }
+.pj-input {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: var(--fs-input);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  transition: border-color 0.2s ease;
+}
+.pj-input:focus { outline: none; border-color: var(--accent); }
+.pj-story {
+  font-family: "Roboto Slab", Georgia, serif;
+  line-height: 1.7;
+  resize: vertical;
+  min-height: 200px;
+  padding: 18px 20px;
+}
+.pj-prompts { color: var(--muted); font-size: var(--fs-p2); margin-top: 14px; }
+.pj-date { max-width: 240px; margin-bottom: 14px; }
+.pj-note { color: var(--accent); font-size: var(--fs-p2); margin: 0 0 14px; }
+
+.pj-dims { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; max-width: 420px; }
+.pj-dims label { font-size: var(--fs-p2); color: var(--muted); }
+
+.pj-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 18px; }
+.pj-fields .pj-wide { grid-column: 1 / -1; }
+.pj-fields .req { color: var(--muted); font-weight: 400; font-size: var(--fs-p2); }
+@media (max-width: 760px) { .pj-fields { grid-template-columns: 1fr; } }
+
+/* personal touches */
+.pj-touches { display: grid; gap: 12px; }
+.pj-touch {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  transition: border-color 0.2s ease;
+}
+.pj-touch > label {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 16px 18px;
+  cursor: pointer;
+}
+.pj-tick {
+  flex-shrink: 0;
+  width: 22px; height: 22px;
+  margin-top: 2px;
+  border: 1px solid #bdbdbd;
+  border-radius: 50%;
+  position: relative;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.pj-touch-title { display: block; font-weight: 500; }
+.pj-touch-desc { display: block; color: var(--muted); font-size: var(--fs-p2); }
+.pj-touch:hover { border-color: var(--accent); }
+.pj-touch .chip-input:checked + label .pj-tick { background: var(--accent); border-color: var(--accent); }
+.pj-touch .chip-input:checked + label .pj-tick::after {
+  content: "";
+  position: absolute; left: 7px; top: 3px;
+  width: 6px; height: 11px;
+  border: solid #fff; border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.pj-touch:has(.chip-input:checked) { border-color: var(--accent); }
+.pj-touch .chip-input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 12px; }
+.pj-touch-field { display: none; margin: 0 18px 16px 56px; width: calc(100% - 74px); }
+.pj-touch .chip-input:checked ~ .pj-touch-field { display: block; }
+
+/* bottom navigation */
+.pj-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 48px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.pj-nav-right { display: flex; align-items: center; gap: 22px; }
+.pj-nav .btn { margin-top: 0; }
+.pj-nav .btn[aria-disabled="true"] { color: var(--muted); border-color: var(--line); border-style: dashed; cursor: not-allowed; }
+.pj-nav .btn[aria-disabled="true"]:hover { background: #fff; transform: none; box-shadow: none; }
+.pj-link {
+  background: none;
+  border: none;
+  padding: 6px 0;
+  font: inherit;
+  font-size: var(--fs-ui);
+  color: var(--muted);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pj-link:hover { color: var(--accent); }
+
+/* the brief, written as a letter */
+.pj-letter {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  padding: 44px 48px;
+  box-shadow: 0 14px 40px rgba(0,0,0,0.05);
+  font-family: "Roboto Slab", Georgia, serif;
+  line-height: 1.75;
+}
+.pj-letter p { margin: 0 0 16px; }
+.pj-letter .pj-dear { font-size: var(--fs-h3); margin-bottom: 22px; }
+.pj-letter dl { margin: 22px 0; font-family: "Roboto", Arial, sans-serif; font-size: var(--fs-p2); }
+.pj-letter dl > div { display: grid; grid-template-columns: 170px 1fr; gap: 14px; padding: 9px 0; border-top: 1px solid var(--line); }
+.pj-letter dt { color: var(--muted); }
+.pj-letter dd { margin: 0; }
+.pj-letter .pj-quote { border-left: 2px solid var(--accent); padding-left: 18px; font-style: italic; white-space: pre-line; }
+.pj-letter .pj-sign { margin-top: 26px; }
+@media (max-width: 760px) {
+  .pj-letter { padding: 28px 22px; }
+  .pj-letter dl > div { grid-template-columns: 1fr; gap: 2px; }
+}
+.pj-guide { color: var(--muted); font-size: var(--fs-p2); margin: 18px 0 0; }
+.pj-send { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin-top: 26px; }
+.pj-send .btn { margin-top: 0; }
+.pj-small { color: var(--muted); font-size: var(--fs-p2); }
+
+.pj-next { margin-top: 56px; padding-top: 32px; border-top: 1px solid var(--line); }
+.pj-next h3 { margin-top: 0; }
+.pj-next-list { counter-reset: pj; list-style: none; padding: 0; margin: 18px 0; }
+.pj-next-list li { counter-increment: pj; position: relative; padding-left: 46px; margin-bottom: 16px; }
+.pj-next-list li::before {
+  content: counter(pj);
+  position: absolute; left: 0; top: 0;
+  width: 30px; height: 30px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  color: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--fs-p2);
+}
+
+/* ---------------------------------------------------------------------
+   Made for You (collectibles.html): the commission hub.
+   Three doors that open the journey above, then how it works. */
+.mfy-begin { padding-top: 0; padding-bottom: 8px; }
+.mfy-begin .btn { margin-top: 0; }
+.mfy-begin-note { color: var(--muted); font-size: var(--fs-p2); margin: 12px 0 0; text-align: left; }
+
+.mfy-door { display: flex; flex-direction: column; }
+.mfy-door .shop-card-body { display: flex; flex-direction: column; flex: 1; }
+.mfy-door .desc { text-align: left; }
+.mfy-actions { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.mfy-more { font-size: var(--fs-ui); color: var(--muted); margin-top: 10px; }
+.mfy-more:hover { color: var(--accent); }
+
+#how-it-works h2 { display: inline-block; }
+.mfy-steps { margin: 24px 0 28px; }
+.mfy-steps li { text-align: left; }
+.mfy-steps li::before { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+
+.mfy-write { padding-top: 0; }
+.mfy-write p { color: var(--muted); text-align: left; }

@@ -47,15 +47,16 @@ HOME_JSONLD = {
     "sameAs": ["https://www.instagram.com/enperfeitas", "https://www.facebook.com/enperfeitas"],
 }
 
+# Seven items, grouped by what a visitor wants: something made for them
+# (Made for You, the hub that leads to albums, boxes and notebooks), to learn
+# (Workshops, The Studio), to buy (Shop), or to look around (Latest Work, About).
+# The logo goes home. Free Tools lives in the footer and on the home page.
 NAV = [
-    ("index.html", "Home"),
-    ("studio.html", "The Studio"),
+    ("collectibles.html", "Made for You"),
     ("workshops.html", "Workshops"),
-    ("bespoke-binding.html", "Bespoke Binding"),
-    ("bespoke-boxes.html", "Bespoke Boxes"),
-    ("latest-work.html", "Latest Work"),
+    ("studio.html", "The Studio"),
     ("shop.html", "Shop"),
-    ("tools.html", "Free Tools"),
+    ("latest-work.html", "Latest Work"),
     ("about.html", "About"),
     ("contact.html", "Contact"),
 ]
@@ -86,7 +87,7 @@ FOOTER_COLS = {
         ("bespoke-binding.html", "Bespoke Binding"),
         ("bespoke-boxes.html", "Bespoke Boxes"),
         ("latest-work.html", "Latest Work"),
-        ("collectibles.html", "Collectibles"),
+        ("collectibles.html", "Made for You"),
         ("shop.html", "Shop"),
     ],
     "Studio Info": [
@@ -102,7 +103,9 @@ LEGAL_LINKS = [
     ("shipping-info.html", "Shipping Info"),
     ("refund-policy.html", "Refunds and Returns"),
     ("privacy-policy.html", "Privacy Policy"),
+    ("cookie-policy.html", "Cookies"),
     ("terms-of-service.html", "Terms of Service"),
+    ("accessibility.html", "Accessibility"),
     ("links.html", "All Links"),
 ]
 
@@ -244,6 +247,21 @@ def hero_cover(filename, heading, subtext, label, page="", source="", cta_label=
 """
 
 
+def _mark_new_tab_links(html_text):
+    """Tell screen-reader users when a link opens a new tab (WCAG 3.2.5 / G201):
+    an aria-label gets ' (opens in a new tab)' added; other links get the same
+    words as visually hidden text before </a>."""
+    def fix(m):
+        tag, inner = m.group(1), m.group(2)
+        if "new tab" in (tag + inner).lower():
+            return m.group(0)
+        if "aria-label=" in tag:
+            tag = re.sub(r'aria-label="([^"]*)"', lambda a: f'aria-label="{a.group(1)} (opens in a new tab)"', tag, count=1)
+            return tag + inner + "</a>"
+        return tag + inner + '<span class="sr-only"> (opens in a new tab)</span></a>'
+    return re.sub(r'(<a\b[^>]*target="_blank"[^>]*>)(.*?)</a>', fix, html_text, flags=re.S)
+
+
 def page(filename, title, description, body, active=None, robots=None, extra_css=None, extra_head="",
          body_class="", pre_header="", footer_html=None, extra_js="", jsonld=None):
     # body_class, pre_header, footer_html and extra_js are only used by the home page:
@@ -267,6 +285,9 @@ def page(filename, title, description, body, active=None, robots=None, extra_css
     extra_js_tag = f'<script src="js/{extra_js}" defer></script>\n' if extra_js else ""
     # every page gets the four-group footer (HOME_FOOTER, defined below the page function)
     footer_block = footer_html if footer_html else HOME_FOOTER
+    # One <main id="main"> per page, so the skip link and screen readers can jump
+    # straight to the content. The bidding and join-round pages bring their own.
+    main_body = body if "<main" in body else f'<main id="main">\n{body}\n</main>'
 
     html = f"""<!doctype html>
 <html lang="en">
@@ -278,12 +299,12 @@ def page(filename, title, description, body, active=None, robots=None, extra_css
 {robots_tag}<link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Slab:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/Roboto-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/RobotoSlab-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 {extra_css_tag}{extra_head}{jsonld_tag}</head>
 <body{body_attr}>
+<a class="skip-link" href="#main">Skip to content</a>
 {pre_header}<header class="site">
   <div class="wrap nav-row">
     <div class="header-utility">
@@ -314,13 +335,14 @@ def page(filename, title, description, body, active=None, robots=None, extra_css
   </div>
 </header>
 
-{body}
+{main_body}
 
 {footer_block}
 <script src="js/nav.js"></script>
 {extra_js_tag}</body>
 </html>
 """
+    html = _mark_new_tab_links(html)
     with open(os.path.join(DIST, filename), "w", encoding="utf-8") as f:
         f.write(html)
 
@@ -340,24 +362,24 @@ HOME_FOOTER = '''<footer class="hv-footer">
         <p><strong>Enperfeitas</strong></p>
         <p>Enperfeitas Studio, Stockholm.<br>Making things that last.</p>
       </div>
-      <div><h4>Learn</h4><ul>
+      <div><h2>Learn</h2><ul>
         <li><a href="workshops.html">Workshops</a></li>
         <li><a href="studio-membership.html">Studio membership</a></li>
         <li><a href="studio.html">The Studio</a></li>
         <li><a href="tools.html">Free tools</a></li>
       </ul></div>
-      <div><h4>Make</h4><ul>
+      <div><h2>Made for You</h2><ul>
+        <li><a href="collectibles.html">Begin a commission</a></li>
         <li><a href="bespoke-binding.html">Bespoke Binding</a></li>
         <li><a href="bespoke-boxes.html">Bespoke Boxes</a></li>
-        <li><a href="collectibles.html">Collectibles</a></li>
         <li><a href="latest-work.html">Latest work</a></li>
       </ul></div>
-      <div><h4>Shop</h4><ul>
+      <div><h2>Shop</h2><ul>
         <li><a href="shop.html">Tools and tutorials</a></li>
         <li><a href="shipping-info.html">Shipping info</a></li>
         <li><a href="refund-policy.html">Refunds and returns</a></li>
       </ul></div>
-      <div><h4>Studio</h4><ul>
+      <div><h2>Studio</h2><ul>
         <li><a href="about.html">About</a></li>
         <li><a href="contact.html">Contact</a></li>
         <li><a href="newsletter.html">Newsletter</a></li>
@@ -366,8 +388,9 @@ HOME_FOOTER = '''<footer class="hv-footer">
     </div>
     <div class="hv-footer-bottom">
       <div>&copy; 2026 Enperfeitas Studio</div>
-      <div><a href="privacy-policy.html">Privacy Policy</a> &middot; <a href="terms-of-service.html">Terms of Service</a> &middot; <a href="links.html">All Links</a></div>
+      <div><a href="privacy-policy.html">Privacy Policy</a> &middot; <a href="cookie-policy.html">Cookies</a> &middot; <a href="terms-of-service.html">Terms of Service</a> &middot; <a href="accessibility.html">Accessibility</a> &middot; <a href="links.html">All Links</a></div>
     </div>
+    <p class="footer-company">Enperfeitas Studio &middot; Gudmundr&aring;gatan 10, 162 43 V&auml;llingby, Sweden &middot; VAT no. SE920423738301 &middot; <a href="mailto:info@enperfeitas.com">info@enperfeitas.com</a></p>
   </div>
 </footer>'''
 body = r'''<section class="hv-hero" id="top">
@@ -1074,7 +1097,7 @@ body = f"""
            "<li><strong>Step-by-step instruction:</strong> You&rsquo;ll learn to prepare signatures (the sets of pages), properly fold and stitch using classic techniques, and secure your cover with premium fabrics or leathers. Throughout the workshop, we&rsquo;ll discuss the &ldquo;why&rdquo; behind each step, so you leave understanding both the craft and the heritage.</li>"
            "<li><strong>High-quality materials:</strong> All supplies are provided: papers, threads, covers, and professional-grade adhesives. Carefully curated for durability and a refined finish.</li>"
            "<li><strong>Small group, personalized attention:</strong> We keep the workshop cozy (no large classes!), ensuring you get hands-on help whenever needed. Feel free to ask questions at every step.</li>"
-           "<li><strong>A finished book to take home:</strong> By the end, you&rsquo;ll have a completed, heirloom-quality creation, be it a journal, sketchbook, or memory keeper. It&rsquo;s the perfect gift for yourself or a loved one.</li>"
+           "<li><strong>A finished book to take home:</strong> By the end, you&rsquo;ll have a finished book of your own, be it a journal, sketchbook, or memory keeper. It&rsquo;s the perfect gift for yourself or a loved one.</li>"
            "</ul>"),
           ("Who It&rsquo;s for?",
            "<ul>"
@@ -1270,14 +1293,14 @@ body = f"""
     <div class="text-col">
       <h2>Heritage Editions: Wedding and Family Albums</h2>
       <p class="kicker">For the day people will talk about for the rest of their lives.</p>
-      <p>A wedding guest book from a chain store will last five years before the spine splits. A Heritage Edition will be on a shelf in fifty years, still intact, still telling the story of that day.</p>
+      <p>A Heritage Edition is sewn by hand and bound to be kept, so it can stay on the shelf for years and keep telling the story of that day.</p>
       <p>This is for <strong>couples</strong> who have thought carefully about every other detail of their wedding, and want the physical objects from that day to reflect the same care.</p>
       <p>It&rsquo;s also for <strong>families</strong>. The person who has spent years tracing their lineage through Swedish parish records, building something no one else has, and wants it bound in a way that honours the work and survives them.</p>
       <p><strong>What to expect?</strong></p>
       <ul class="offer-list">
         <li>A consultation to understand your vision and the story behind it.</li>
         <li>Material and design choices made together.</li>
-        <li>Hand-sewn binding using archival techniques.</li>
+        <li>Hand-sewn binding with acid-free paper and board.</li>
         <li>Optional clamshell box or slipcase for complete protection.</li>
       </ul>
       <div class="price"><em>Starting from 3,300 kr.</em><br><em>Each project is quoted individually based on scope and materials.</em></div>
@@ -1302,7 +1325,7 @@ body = f"""
       <ul class="offer-list">
         <li>Consultation about the book&rsquo;s history and your vision for it.</li>
         <li>Material and design selection.</li>
-        <li>Hand-sewn binding with archival materials and finishing by hand.</li>
+        <li>Hand-sewn binding with acid-free materials and finishing by hand.</li>
         <li>Optional clamshell box or slipcase.</li>
       </ul>
       <div class="price"><em>Starting from 4,300 kr.</em><br><em>Each project is quoted individually based on scope and materials.</em></div>
@@ -1344,7 +1367,7 @@ body = f"""
       <p><strong>What to expect?</strong></p>
       <ul class="offer-list">
         <li>Spine, page, and cover repair.</li>
-        <li>Cleaning and reinforcement with archival materials.</li>
+        <li>Cleaning and reinforcement with acid-free materials.</li>
         <li>The book&rsquo;s character stays intact.</li>
       </ul>
       <div class="price"><em>Pricing on consultation.</em></div>
@@ -1372,7 +1395,7 @@ body = f"""
 """
 page("bespoke-binding.html", "Bespoke Binding | Enperfeitas Studio",
      "Custom hand-sewn bindings, heritage wedding and family albums, fine bindings, rebinding, and restorations in Stockholm.",
-     body, active="bespoke-binding.html")
+     body, active="collectibles.html")
 
 # ---------------------------------------------------------------- BESPOKE BOXES
 body = f"""
@@ -1415,8 +1438,8 @@ body = f"""
   <div class="wrap grid-2 offer-row match-height">
     <div class="text-col">
       <h2>Clamshell Boxes</h2>
-      <p class="kicker">Museum-quality preservation. For things that need to last.</p>
-      <p>The clamshell is the standard of serious preservation, used by archives, collectors, and institutions. Fully hinged, archival construction, cloth or leather exterior. Options for decorative linings, compartments, foil stamping, and fitted supports.</p>
+      <p class="kicker">Built to protect. For things that need to last.</p>
+      <p>The clamshell is the standard of serious preservation, used by archives, collectors, and institutions. Fully hinged, built from acid-free board, with a cloth or leather exterior. Options for decorative linings, compartments, foil stamping, and fitted supports.</p>
       <p><em>For rare books, family documents, photographic prints, and collections built over a lifetime.</em></p>
       <div class="price"><em>Starting from 2,800 kr.</em><br><em>Each project is quoted individually based on scope and materials.</em></div>
       <a class="btn secondary" href="mailto:info@enperfeitas.com?subject=Clamshell%20Box%20inquiry" aria-label="Inquire about Clamshell Boxes">Inquire about this</a>
@@ -1438,7 +1461,7 @@ body = f"""
 """
 page("bespoke-boxes.html", "Bespoke Boxes | Enperfeitas Studio",
      "Handcrafted portfolios, slipcases, and clamshell boxes for art, photography, and rare books, made in Stockholm.",
-     body, active="bespoke-boxes.html")
+     body, active="collectibles.html")
 
 # ---------------------------------------------------------------- COLLECTIBLES
 # The live page (squarespace slug /unique-collectibles) has four offerings:
@@ -1449,51 +1472,96 @@ page("bespoke-boxes.html", "Bespoke Boxes | Enperfeitas Studio",
 # deliberately omitted here per Suzete's request -- the shop is already one
 # click away from every page via the main nav, so this page stays focused on
 # the three bespoke/custom offerings.
+#
+# Dec 2026: reworked into "Made for You", the one entrance for commissions
+# (first in the main menu). It keeps the collectibles.html address so the old
+# Squarespace redirects and existing links still land here. Three doors
+# (notebooks, albums, boxes) each open the personalise.html journey with the
+# piece already chosen; albums and boxes also link to their detail pages.
+# Rebinding and restoration are no longer offered, so they are not mentioned.
+def mfy_door(title, desc, filename, alt, make, more_href=None, more_label=None, source=""):
+    more = (f'<a class="mfy-more" href="{more_href}">{more_label}</a>' if more_href else "")
+    return f"""
+    <div class="card shop-card mfy-door">
+      {img_block(alt, filename, "Made for You", source=source)}
+      <div class="shop-card-body">
+        <h3>{title}</h3>
+        <p class="desc">{desc}</p>
+        <div class="mfy-actions">
+          <a class="btn" href="personalise.html?make={make}">Begin with {'an' if make == 'album' else 'a'} {make}</a>
+          {more}
+        </div>
+      </div>
+    </div>"""
+
+
 body = f"""
-<section class="page-header wrap">
-  <h1>Made for the moments that deserve more than ordinary</h1>
-  <p>Every piece is handbound, one of a kind, and designed to last generations. Not a product, a decision to treat something as the heirloom it already is.</p>
+{page_intro("Made for You",
+            "Notebooks, albums and boxes, made by hand in Stockholm for one person and one story.",
+            subtext2="Every piece is designed together with you and made by my own hands, from the first fold to the last stitch. Not a product, a decision to treat something as the heirloom it already is.")}
+
+<section class="mfy-begin">
+  <div class="wrap intro-col">
+    <a class="btn" href="personalise.html">Begin your commission</a>
+    <p class="mfy-begin-note">A few gentle questions, about five minutes. Nothing is booked or charged.</p>
+  </div>
 </section>
 
 <section>
   <div class="wrap grid-3">
-    <div class="card shop-card">
-      {img_block("Three stacked fabric-covered notebooks with colorful floral and plaid patterns on a grey surface", "work-61-three-stacked-fabric-covered.webp", "Collectibles")}
-      <div class="shop-card-body">
-        <h3>Artisan Edition</h3>
-        <p class="desc">From time to time I put an Artisan Edition up for bidding: a handbound notebook, made once and offered in a small private round. Sign up to be invited to the next one, and you can place your bid when it opens.</p>
-        <a class="btn secondary" href="https://forms.gle/yuBu5Nujt8dvXUzZA" target="_blank" rel="noopener" aria-label="Sign up for the next Artisan Edition bidding round">Sign up for the next round</a>
-      </div>
+    {mfy_door("Notebooks and journals",
+              "A notebook sized, papered and covered for the way you write, sketch or remember. With your name, your colours, even endpapers I marble just for you.",
+              "work-09-notebooks-flatlay.webp", "Two hand-bound notebooks held in a hand", "notebook",
+              source="https://images.squarespace-cdn.com/content/v1/6287cba0410c800d0ff1f2b2/1681115714668-LEMN4KP4RUSKI0CHAQ6H/Colors+-78.jpg?format=1000w")}
+    {mfy_door("Albums and guest books",
+              "For a wedding, a family, a first year. Designed together and bound by hand to be kept. From 3,300 kr.",
+              "binding-heritage.webp", "A stack of four notebooks tied with a black ribbon", "album",
+              "bespoke-binding.html", "See albums and bindings",
+              source="https://images.squarespace-cdn.com/content/v1/6287cba0410c800d0ff1f2b2/a41b2357-0279-45a1-96ab-2a25614263f9/IMG_8988.jpg?format=1000w")}
+    {mfy_door("Boxes and portfolios",
+              "Clamshells, slipcases and portfolios for art, photographs, letters and keepsakes. What protects something also says what it is worth. From 1,600 kr.",
+              "boxes-clamshell.webp", "A lime green box with a marbled interior holding a spiral-bound book", "box",
+              "bespoke-boxes.html", "See boxes and portfolios",
+              source="https://images.squarespace-cdn.com/content/v1/6287cba0410c800d0ff1f2b2/82a9fe4f-972a-4243-9f99-bdc77395b4bc/IMG_9328.jpg?format=1000w")}
+  </div>
+</section>
+
+<section class="alt" id="how-it-works">
+  <div class="wrap intro-col">
+    <h2>How it works</h2>
+    <ol class="steps mfy-steps">
+      <li><strong>Tell me about it.</strong> Answer a few questions about the piece, the moment and the person it&rsquo;s for. They arrive with me as a letter.</li>
+      <li><strong>We meet.</strong> In the studio in V&auml;llingby or by video, so you can see and touch the papers, cloths and leathers.</li>
+      <li><strong>Your proposal.</strong> A design and an exact price, before anything is cut. A 50% deposit begins the work.</li>
+      <li><strong>I make it by hand.</strong> You&rsquo;ll get photographs along the way.</li>
+      <li><strong>It comes home to you.</strong> Wrapped and ready to be kept. The balance is due on completion.</li>
+    </ol>
+    <a class="btn" href="personalise.html">Begin your commission</a>
+  </div>
+</section>
+
+<section>
+  <div class="wrap grid-2 offer-row match-height">
+    <div class="img-col">
+      {img_block("Three stacked fabric-covered notebooks with colorful floral and plaid patterns on a grey surface", "work-61-three-stacked-fabric-covered.webp", "Made for You")}
     </div>
-    <div class="card shop-card">
-      {img_block("A stack of four notebooks tied with a black ribbon", "binding-heritage.webp", "Collectibles", source="https://images.squarespace-cdn.com/content/v1/6287cba0410c800d0ff1f2b2/a41b2357-0279-45a1-96ab-2a25614263f9/IMG_8988.jpg?format=1000w")}
-      <div class="shop-card-body">
-        <h3>Bespoke Binding</h3>
-        <p class="desc">Wedding guest books, family albums, cherished volumes rebound. For life&rsquo;s milestones, designed together, bound by hand, built to outlast everything else from that day.</p>
-        <a class="btn secondary" href="bespoke-binding.html" aria-label="Start your bespoke binding project">Start your bespoke project</a>
-      </div>
-    </div>
-    <div class="card shop-card">
-      {img_block("A lime green box with a marbled interior holding a spiral-bound book", "boxes-clamshell.webp", "Collectibles", source="https://images.squarespace-cdn.com/content/v1/6287cba0410c800d0ff1f2b2/82a9fe4f-972a-4243-9f99-bdc77395b4bc/IMG_9328.jpg?format=1000w")}
-      <div class="shop-card-body">
-        <h3>Bespoke Boxes &amp; Portfolios</h3>
-        <p class="desc">Clamshells, slipcases, and presentation portfolios for art, photography, and legacy. For artists, photographers, and families who understand that what protects something also says something about its value.</p>
-        <a class="btn secondary" href="bespoke-boxes.html" aria-label="Commission a box or portfolio">Commission a box or portfolio</a>
-      </div>
+    <div class="text-col">
+      <h2>Artisan Editions</h2>
+      <p>Now and then I make a notebook that is not for anyone yet. It is made once and offered in a small private round. Sign up to be invited to the next one, and you can place your bid when it opens.</p>
+      <a class="btn secondary" href="https://forms.gle/yuBu5Nujt8dvXUzZA" target="_blank" rel="noopener" aria-label="Sign up for the next Artisan Edition bidding round">Sign up for the next round</a>
     </div>
   </div>
 </section>
 
-<section class="alt" style="text-align:center;">
-  <div class="wrap">
-    <p>Questions about a piece, or want something entirely custom?</p>
-    <a class="btn" href="mailto:info@enperfeitas.com">info@enperfeitas.com</a>
+<section class="mfy-write">
+  <div class="wrap intro-col">
+    <p>Prefer to write in your own words? <a href="mailto:info@enperfeitas.com?subject=A%20commission">info@enperfeitas.com</a></p>
   </div>
 </section>
 """
-page("collectibles.html", "Unique Collectibles | Enperfeitas Studio",
-     "Handbound, one-of-a-kind books, boxes, and portfolios from Enperfeitas Studio in Stockholm.",
-     body, active=None)
+page("collectibles.html", "Made for You | Handbound Notebooks, Albums and Boxes | Enperfeitas Studio",
+     "Commission a handbound notebook, wedding or family album, or box made only for you, by hand in Stockholm.",
+     body, active="collectibles.html", extra_css="personalise.css")
 
 # ---------------------------------------------------------------- DESIGN YOUR OWN BOOK
 # A standalone customisation page for the "Artisan Edition" offer (not a shop
@@ -1616,6 +1684,7 @@ body = f"""
         <p class="price"><em>Every book is quoted individually, based on size, materials, and any personalisation.</em><br><em>You'll see the full price before anything is made.</em></p>
         <a class="btn disabled" id="request-design-btn" href="mailto:info@enperfeitas.com?subject=Artisan%20Edition%20-%20Custom%20Book%20Design" aria-label="Request this design">Choose a size and paper first</a>
         <p class="form-note">This sends your choices to the studio by email. Nothing is booked or charged yet.</p>
+        <p class="form-privacy">Your email address and choices are only used to answer you and quote for the book. <a href="privacy-policy.html">Privacy Policy</a></p>
       </aside>
     </div>
   </div>
@@ -1703,6 +1772,307 @@ body = f"""
 page("design-your-book.html", "Design Your Own Book | Enperfeitas Studio",
      "Build your own handbound notebook, journal, or sketchbook with Enperfeitas Studio -- choose a size, paper, and cover colour, then send your design straight to the studio for a personal quote.",
      body, active=None, robots="noindex, nofollow", body_class="hv-float", extra_css="home.css", extra_js="home.js")
+
+# ---------------------------------------------------------------- PERSONALISE (onboarding journey)
+# A guided, one-question-at-a-time journey for clients who want something made
+# only for them: a notebook, an album or a box. It ends in a written brief,
+# shown as a letter to Suzete, that is sent by email (this static site has no
+# backend, same pattern as design-your-book.html and the contact form).
+# Answers are kept in the visitor's own browser (localStorage) so they can
+# come back and finish later. The page is noindex and not in the menu until
+# Suzete is ready to link it.
+#
+# Ready for the wedding project: a link can open the journey with answers
+# already chosen, e.g. personalise.html?make=album&moment=wedding&from=wedding
+# ("from" is written into the brief so Suzete sees where the client came from).
+#
+# The "starting from" figures in PJ_GUIDE must match PRICES.md and the
+# Bespoke Binding / Bespoke Boxes pages.
+PJ_GUIDE = {
+    "notebook": "Every notebook is quoted individually, based on size, materials and personal touches.",
+    "album": "Wedding and family albums start from 3,300 kr. Each one is quoted individually.",
+    "box": "Portfolios start from 1,600 kr, slipcases from 2,300 kr and clamshell boxes from 2,800 kr. Each one is quoted individually.",
+}
+
+
+def pj_chips(name, options, multi=False, hint=None):
+    """A row of pill choices. options: list of labels (the label is also the value)."""
+    kind = "checkbox" if multi else "radio"
+    out = []
+    for i, label in enumerate(options):
+        oid = f"pj-{name}-{i}"
+        # labels may contain entities (&rsquo;): the value is plain text, the label is shown as written
+        out.append(f'<input type="{kind}" name="{name}" id="{oid}" value="{html.escape(html.unescape(label))}" class="sr-only chip-input">'
+                   f'<label class="chip" for="{oid}">{label}</label>')
+    hint_html = f'<p class="option-hint">{hint}</p>' if hint else ""
+    return hint_html + '<div class="chip-row">' + "".join(out) + "</div>"
+
+
+def pj_step(key, chapter, question, intro, inner, cls=""):
+    intro_html = f'<p class="pj-intro">{intro}</p>' if intro else ""
+    return f"""
+    <div class="pj-step {cls}" data-step="{key}" data-chapter="{chapter}" hidden>
+      <h2 class="pj-q" tabindex="-1">{question}</h2>
+      {intro_html}
+      {inner}
+    </div>"""
+
+
+def pj_make_card(value, title, desc, filename, alt):
+    IMAGE_MANIFEST.append((filename, alt, "Personalise", ""))
+    return f"""
+        <input type="radio" name="make" id="pj-make-{value}" value="{value}" class="sr-only chip-input">
+        <label class="pj-make" for="pj-make-{value}">
+          <span class="pj-make-img"><img src="images/{filename}" alt="{alt}" loading="lazy"
+                onerror="this.style.display='none';"></span>
+          <span class="pj-make-body">
+            <span class="pj-make-title">{title}</span>
+            <span class="pj-make-desc">{desc}</span>
+          </span>
+        </label>"""
+
+
+PJ_TOUCHES = [
+    # (value, title, description, optional text field placeholder or None)
+    ("Name or initials on the cover", "Name or initials on the cover",
+     "Blind or foil stamped, small and quiet or proudly centred.", "Which name or initials?"),
+    ("A meaningful date", "A meaningful date",
+     "A wedding day, a birth, the year a story began.", "Which date?"),
+    ("Endpapers marbled by hand", "Endpapers marbled by hand, just for this piece",
+     "I marble a set of papers in your colours. No one else will have the same pattern.", None),
+    ("Something of yours bound in", "Something of yours, bound in",
+     "Fabric from a dress or a shirt, a letter, a pressed flower, a map.", "What would you like to include?"),
+    ("A dedication page", "A dedication page",
+     "A few words on the first page, for the person who opens it.", "The words, or an idea of them"),
+    ("A ribbon or a closure", "A ribbon marker or a closure",
+     "A ribbon to keep the place, a tie or a wrap to hold it closed.", None),
+    ("Wrapped as a gift", "Wrapped as a gift, with a handwritten card",
+     "Ready to give, nothing left for you to do.", "What should the card say?"),
+]
+
+
+def pj_touch(i, value, title, desc, placeholder):
+    field = ""
+    if placeholder:
+        field = (f'<input type="text" class="pj-touch-field" name="touch-note-{i}" '
+                 f'data-for="pj-touch-{i}" placeholder="{html.escape(placeholder)}" aria-label="{html.escape(placeholder)}">')
+    return f"""
+        <div class="pj-touch">
+          <input type="checkbox" name="touches" id="pj-touch-{i}" value="{html.escape(value)}" class="sr-only chip-input">
+          <label for="pj-touch-{i}">
+            <span class="pj-tick" aria-hidden="true"></span>
+            <span><span class="pj-touch-title">{title}</span><span class="pj-touch-desc">{desc}</span></span>
+          </label>
+          {field}
+        </div>"""
+
+
+pj_colours = ""
+for i, (label, hexval) in enumerate(COVER_SWATCHES + [("Ivory", "#efe9dc"), ("Deep red", "#7a1f22")]):
+    pj_colours += f"""
+            <input type="checkbox" name="colours" id="pj-colour-{i}" value="{label}" class="sr-only chip-input">
+            <label class="swatch" for="pj-colour-{i}">
+              <span class="swatch-dot" style="background:{hexval};"></span>
+              <span class="swatch-name">{label}</span>
+            </label>"""
+
+IMAGE_MANIFEST.append(("work-71-open-journal-colorful-marbled.webp", "Open journal with a marbled page and the words 'This journal belongs'", "Personalise", ""))
+
+pj_steps = "".join([
+    # ---- welcome
+    f"""
+    <div class="pj-step pj-welcome" data-step="welcome" data-chapter="" >
+      <div class="pj-welcome-grid">
+        <div class="pj-welcome-img">
+          <img src="images/work-71-open-journal-colorful-marbled.webp" alt="Open journal with a marbled page and the words 'This journal belongs'"
+               onerror="this.style.display='none';">
+        </div>
+        <div>
+          <p class="pj-kicker">A personal commission</p>
+          <h1 class="pj-title" tabindex="-1">Something made only for you</h1>
+          <p>Every piece I make begins with a person: the one who will hold it, the moment it keeps, the hands it will one day be passed to.</p>
+          <p>These few questions help me understand yours before we meet. There are no wrong answers, and anything you&rsquo;re not sure about yet, you can skip. We&rsquo;ll find it together.</p>
+          <p class="pj-signature">Suzete</p>
+          <ul class="pj-meta">
+            <li>About five minutes</li>
+            <li>Your answers stay on this device until you send them</li>
+            <li>Nothing is booked or charged</li>
+          </ul>
+          <div class="pj-resume" id="pj-resume" hidden>
+            <p>Welcome back. Your answers are still here.</p>
+            <button type="button" class="btn" data-action="resume">Continue where I left off</button>
+            <button type="button" class="pj-link" data-action="restart">Start again</button>
+          </div>
+          <button type="button" class="btn" id="pj-begin" data-action="next">Begin</button>
+        </div>
+      </div>
+    </div>""",
+
+    # ---- 1 what
+    pj_step("make", "1 &middot; The piece", "What shall we make?",
+            "Choose the one closest to what you imagine. You can tell me more in a moment.",
+            '<div class="pj-make-grid">'
+            + pj_make_card("notebook", "A notebook or journal",
+                           "For writing, sketching, planning, remembering. Sized and papered for the way you work.",
+                           "work-09-notebooks-flatlay.webp", "Two hand-bound notebooks held in a hand")
+            + pj_make_card("album", "An album or guest book",
+                           "For a wedding, a family, a first year, a journey. Made to hold photographs and words.",
+                           "binding-heritage.webp", "A stack of four hand-bound books tied with a black ribbon")
+            + pj_make_card("box", "A box or portfolio",
+                           "For artwork, letters, keepsakes or a book that deserves a home of its own.",
+                           "work-48-open-box-green-exterior.webp", "An open green box with a marbled lining, holding white books")
+            + "</div>"),
+
+    # ---- 2 moment
+    pj_step("moment", "2 &middot; The moment", "Who is it for, and what does it mark?",
+            None,
+            '<div class="option-group"><h3>It&rsquo;s for</h3>'
+            + pj_chips("for", ["Myself", "Someone I love", "The two of us", "My family", "My work"])
+            + '</div><div class="option-group"><h3>The occasion</h3>'
+            + pj_chips("moment", ["A wedding", "An anniversary", "A new baby", "A birthday", "In memory of someone",
+                                  "A journey", "A new beginning", "Simply everyday life"])
+            + '</div><div class="option-group"><label class="pj-label" for="pj-recipient">If it&rsquo;s a gift, who will receive it? <span class="pj-optional">Optional</span></label>'
+            + '<input type="text" id="pj-recipient" name="recipient" class="pj-input" placeholder="e.g. my grandmother, Ana"></div>'),
+
+    # ---- 3 story
+    pj_step("story", "3 &middot; Your story", "Tell me about it",
+            "The small details are often what make a piece. A favourite colour, a place, a phrase you always say, the feeling you want when it&rsquo;s first opened.",
+            '<label class="sr-only" for="pj-story">Your story</label>'
+            '<textarea id="pj-story" name="story" class="pj-input pj-story" rows="7" '
+            'placeholder="Write as much or as little as you like."></textarea>'
+            '<p class="pj-prompts" id="pj-prompts"></p>'),
+
+    # ---- 4 shape (one block per piece; the script shows the right one)
+    pj_step("shape", "4 &middot; Its shape", "The practical side",
+            "Rough answers are perfect. I&rsquo;ll measure and suggest when we meet.",
+            '<div class="pj-for" data-for="notebook">'
+            + '<div class="option-group"><h3>What will it be used for?</h3>'
+            + pj_chips("nb-use", ["Journal", "Sketchbook", "Planner", "Recipes", "Travel", "Notes for work", "A gift to be written in"], multi=True) + "</div>"
+            + '<div class="option-group"><h3>Size</h3>'
+            + pj_chips("nb-size", ["Pocket (A6)", "A5", "B5", "A4", "Square", "Not sure yet"]) + "</div>"
+            + '<div class="option-group"><h3>Pages</h3>'
+            + pj_chips("nb-paper", ["Blank", "Lined", "Dotted", "Grid", "Watercolour", "A mix"], multi=True) + "</div>"
+            + '<div class="option-group"><h3>Binding</h3>'
+            + pj_chips("nb-binding", ["Stitching visible on the spine", "Classic hardcover", "Soft and flexible", "Please suggest"]) + "</div>"
+            + "</div>"
+            + '<div class="pj-for" data-for="album">'
+            + '<div class="option-group"><h3>What kind of album?</h3>'
+            + pj_chips("al-kind", ["Wedding album", "Guest book", "Family album", "Baby&rsquo;s first year", "Travel memories", "Prints or artwork"]) + "</div>"
+            + '<div class="option-group"><h3>How many photographs, roughly?</h3>'
+            + pj_chips("al-photos", ["Fewer than 50", "50 to 150", "More than 150", "None, it&rsquo;s for writing", "Not sure yet"]) + "</div>"
+            + '<div class="option-group"><h3>Who fills the pages?</h3>'
+            + pj_chips("al-fill", ["I&rsquo;d like you to mount the photographs", "I&rsquo;ll add them myself", "Guests will write in it"]) + "</div>"
+            + '<div class="option-group"><h3>Size</h3>'
+            + pj_chips("al-size", ["Small, about 20 cm", "Medium, about 30 cm", "Large, 35 cm or more", "Not sure yet"]) + "</div>"
+            + "</div>"
+            + '<div class="pj-for" data-for="box">'
+            + '<div class="option-group"><h3>What will it hold?</h3>'
+            + pj_chips("bx-holds", ["Artwork or prints", "Photographs", "A book or a set of books", "Letters and keepsakes", "Wedding memories", "Something else"], multi=True) + "</div>"
+            + '<div class="option-group"><h3>What kind of box?</h3>'
+            + pj_chips("bx-kind", ["Portfolio", "Slipcase", "Clamshell box", "Keepsake box with a lid", "Please suggest"]) + "</div>"
+            + '<div class="option-group"><h3>The size of what goes inside</h3><p class="option-hint">In centimetres, if you know it.</p>'
+            + '<div class="pj-dims">'
+            + '<label>Width<input type="number" min="0" step="0.5" name="bx-w" class="pj-input" inputmode="decimal"></label>'
+            + '<label>Height<input type="number" min="0" step="0.5" name="bx-h" class="pj-input" inputmode="decimal"></label>'
+            + '<label>Depth<input type="number" min="0" step="0.5" name="bx-d" class="pj-input" inputmode="decimal"></label>'
+            + "</div></div></div>"),
+
+    # ---- 5 feel
+    pj_step("feel", "5 &middot; Its feel", "How should it feel in your hands?",
+            None,
+            '<div class="option-group"><h3>Choose up to two words</h3>'
+            + pj_chips("mood", ["Quiet and timeless", "Warm and earthy", "Bright and joyful", "Soft and romantic", "Bold and graphic", "Natural and raw"], multi=True)
+            + '</div><div class="option-group"><h3>Materials you&rsquo;re drawn to</h3>'
+            + pj_chips("materials", ["Bookcloth", "Leather", "Linen and textiles", "Hand-marbled paper", "Fabric of my own", "I trust you to choose"], multi=True,
+                       hint="I&rsquo;ll bring samples for you to touch before anything is decided.")
+            + '</div><div class="option-group"><h3>Colours you love</h3><p class="option-hint">Pick any that feel right. They&rsquo;re a starting point, not a decision.</p>'
+            + f'<div class="swatch-row">{pj_colours}</div>'
+            + '<label class="pj-label" for="pj-avoid" style="margin-top:22px;">Any colour you&rsquo;d rather avoid? <span class="pj-optional">Optional</span></label>'
+            + '<input type="text" id="pj-avoid" name="avoid" class="pj-input"></div>'),
+
+    # ---- 6 touches
+    pj_step("touches", "6 &middot; Personal touches", "The details that make it yours",
+            "Choose as many as you like, or none at all.",
+            '<div class="pj-touches">' + "".join(pj_touch(i, *t) for i, t in enumerate(PJ_TOUCHES)) + "</div>"),
+
+    # ---- 7 timing
+    pj_step("timing", "7 &middot; Time and care", "When would you like to hold it?",
+            "A commission usually takes three weeks to two months, depending on the piece and the studio&rsquo;s calendar.",
+            '<div class="option-group"><label class="pj-label" for="pj-date">The date it&rsquo;s needed by</label>'
+            '<input type="date" id="pj-date" name="date" class="pj-input pj-date">'
+            '<p class="pj-note" id="pj-date-note" hidden>That&rsquo;s soon. Tell me anyway, and I&rsquo;ll let you know honestly what&rsquo;s possible.</p>'
+            + pj_chips("nodate", ["No fixed date, take the time it needs"], multi=True)
+            + '</div><div class="option-group"><h3>Do you have a budget in mind?</h3>'
+            + pj_chips("budget", ["Up to 2,000 kr", "2,000 to 4,000 kr", "4,000 to 7,000 kr", "Above 7,000 kr", "I&rsquo;d like your guidance"],
+                       hint="It helps me suggest the right materials. It stays between us.")
+            + '</div><div class="option-group"><h3>How would you like to meet?</h3>'
+            + pj_chips("meet", ["In the studio in V&auml;llingby", "By video call", "By email is fine"])
+            + '</div><div class="option-group"><h3>In which language?</h3>'
+            + pj_chips("lang", ["English", "Svenska", "Portugu&ecirc;s"]) + "</div>"),
+
+    # ---- 8 you
+    pj_step("you", "8 &middot; About you", "And finally, who are you?",
+            "So I can write back to you personally.",
+            '<div class="pj-fields">'
+            '<label class="pj-label">First name <span class="req">(required)</span><input type="text" name="first" class="pj-input" autocomplete="given-name" required></label>'
+            '<label class="pj-label">Last name<input type="text" name="last" class="pj-input" autocomplete="family-name"></label>'
+            '<label class="pj-label pj-wide">Email <span class="req">(required)</span><input type="email" name="email" class="pj-input" autocomplete="email" required></label>'
+            '<label class="pj-label pj-wide">Phone <span class="pj-optional">Optional</span><input type="tel" name="phone" class="pj-input" autocomplete="tel"></label>'
+            '<label class="pj-label pj-wide">How did you find the studio? <span class="pj-optional">Optional</span><input type="text" name="found" class="pj-input"></label>'
+            "</div>"
+            '<p class="form-privacy">I only use these details to answer you and plan your piece. Nothing is sent until you send the email yourself on the next step. <a href="privacy-policy.html">Privacy Policy</a></p>'
+            '<p class="pj-note" id="pj-you-note" hidden>Please add your first name and an email address I can reply to.</p>'),
+
+    # ---- brief
+    f"""
+    <div class="pj-step" data-step="brief" data-chapter="Your brief" hidden>
+      <h2 class="pj-q" tabindex="-1">Here is what you&rsquo;ve told me</h2>
+      <p class="pj-intro">Read it through, change anything with the Back button, and send it when it feels right.</p>
+      <article class="pj-letter" id="pj-letter" aria-live="polite"></article>
+      <p class="pj-guide" id="pj-guide"></p>
+      <div class="pj-send">
+        <a class="btn pj-primary" id="pj-send" href="mailto:info@enperfeitas.com">Send my brief to Suzete</a>
+        <button type="button" class="pj-link" id="pj-copy">Copy the text instead</button>
+      </div>
+      <p class="form-note pj-small">This opens your own email with the brief already written. If nothing opens, copy the text and send it to <a href="mailto:info@enperfeitas.com">info@enperfeitas.com</a>.</p>
+
+      <div class="pj-next">
+        <h3>What happens next</h3>
+        <ol class="pj-next-list">
+          <li><strong>I read your brief myself</strong> and write back to you personally.</li>
+          <li><strong>We meet</strong>, in the studio or by video, and you get to touch the papers, cloths and leathers.</li>
+          <li><strong>A design proposal and a quote</strong>, with nothing decided until you&rsquo;re happy. A 50% deposit begins the work.</li>
+          <li><strong>I make it by hand</strong>, and send you photographs along the way.</li>
+          <li><strong>It comes home to you</strong>, wrapped and ready to be kept.</li>
+        </ol>
+        <p class="pj-small">More about commissions on <a href="collectibles.html">Made for You</a>.</p>
+      </div>
+    </div>""",
+])
+
+body = f"""
+<section class="pj-section">
+  <div class="wrap pj-wrap">
+    <div class="pj-progress" id="pj-progress" hidden>
+      <span class="pj-progress-label" id="pj-progress-label"></span>
+      <span class="pj-progress-track"><span class="pj-progress-bar" id="pj-progress-bar"></span></span>
+    </div>
+    <form id="pj" class="pj" novalidate data-guide='{html.escape(json.dumps(PJ_GUIDE), quote=True)}'>
+      {pj_steps}
+      <div class="pj-nav" id="pj-nav" hidden>
+        <button type="button" class="pj-link pj-back" data-action="back">&larr; Back</button>
+        <span class="pj-nav-right">
+          <button type="button" class="pj-link" data-action="skip" id="pj-skip">Skip for now</button>
+          <button type="button" class="btn" data-action="next" id="pj-next">Continue</button>
+        </span>
+      </div>
+    </form>
+  </div>
+</section>
+"""
+page("personalise.html", "Personalise | A Commission Made for You | Enperfeitas Studio",
+     "Begin a personal commission with Enperfeitas Studio: a handbound notebook, album or box made only for you, in Stockholm.",
+     body, active="collectibles.html", robots="noindex, nofollow", extra_css="personalise.css", extra_js="personalise.js")
 
 # ---------------------------------------------------------------- LATEST WORK
 gallery_labels = [
@@ -2046,6 +2416,7 @@ body = f"""
 <section>
   <div class="wrap" style="text-align:center;max-width:720px;">
     <p style="color:var(--muted);font-size:var(--fs-p2);">Prices include VAT. Shipping is added at checkout. Questions before you buy? <a href="mailto:info@enperfeitas.com">Get in touch</a>. See also <a href="shipping-info.html">Shipping Info</a> and <a href="refund-policy.html">Refunds and Returns</a>.</p>
+    <p style="color:var(--muted);font-size:var(--fs-p2);">Made and sold by Enperfeitas Studio, Gudmundr&aring;gatan 10, 162 43 V&auml;llingby, Sweden, <a href="mailto:info@enperfeitas.com">info@enperfeitas.com</a>. Tools with sharp points or edges (awls, needles, the punching cradle) are for adults: use them as shown in the guides and keep them away from children.</p>
   </div>
 </section>
 """
@@ -2241,13 +2612,31 @@ body = f"""
 
 <section style="text-align:center;">
   <div class="wrap" style="max-width:520px;">
-    <iframe src="https://enperfeitas.substack.com/embed" width="100%" height="500"
-            style="border:1px solid var(--line);background:transparent;"
-            frameborder="0" scrolling="no"
-            title="Subscribe to the Enperfeitas Studio newsletter on Substack"></iframe>
+    <div class="embed-gate" id="nl-gate">
+      <p>The sign-up box comes from Substack, where the newsletter is sent from. It loads only when you ask for it, and Substack may then set its own cookies. Your email address is handled by Substack, and you can unsubscribe at any time. See the <a href="privacy-policy.html">Privacy Policy</a>.</p>
+      <button type="button" class="btn" id="nl-show">Show the sign-up box</button>
+    </div>
+    <div id="nl-frame"></div>
     <p style="margin-top:18px;color:var(--muted);font-size:var(--fs-p2);">Prefer to subscribe directly on Substack? <a href="https://enperfeitas.substack.com" target="_blank" rel="noopener">Open it here</a>.</p>
   </div>
 </section>
+<script>
+(function () {{
+  var btn = document.getElementById('nl-show');
+  if (!btn) return;
+  btn.addEventListener('click', function () {{
+    var f = document.createElement('iframe');
+    f.src = 'https://enperfeitas.substack.com/embed';
+    f.width = '100%'; f.height = '500';
+    f.style.border = '1px solid var(--line)'; f.style.background = 'transparent';
+    f.setAttribute('frameborder', '0'); f.setAttribute('scrolling', 'no');
+    f.title = 'Subscribe to the Enperfeitas Studio newsletter on Substack';
+    document.getElementById('nl-frame').appendChild(f);
+    document.getElementById('nl-gate').hidden = true;
+    f.focus();
+  }});
+}})();
+</script>
 """
 page("newsletter.html", "Newsletter | Enperfeitas Studio",
      "Subscribe to the Enperfeitas Studio newsletter on Substack for studio news, workshop dates, and new work.",
@@ -2297,6 +2686,8 @@ body = f"""
 
         <label for="cf-email">Email <span class="req">(required)</span></label>
         <input type="email" id="cf-email" name="email" required>
+
+        <label class="consent-check" for="cf-consent"><input type="checkbox" id="cf-consent" name="consent" required> <span>I agree that Enperfeitas Studio uses my name, email and message to answer me, as described in the <a href="privacy-policy.html">Privacy Policy</a>. <span class="req">(required)</span></span></label>
 
         <button type="submit" class="btn">Send</button>
         <p class="form-note">Opens your email app with this filled in, addressed to the studio.</p>
@@ -2382,6 +2773,7 @@ SUPPORT_SECTION = """<section class="section-tight" id="support">
 # unlisted (not linked from anywhere, noindex), just no longer gated.
 body = """
 <div class="wrap" id="boxmaker-wrap">
+  <h1 class="sr-only">Box Maker</h1>
   <p class="tool-back"><a href="tools.html">&larr; All free tools</a></p>
   <div id="boxmaker-root"></div>
 </div>
@@ -2400,6 +2792,7 @@ page("box-maker.html", "Box Maker | Enperfeitas Studio",
 # password gate, reachable only by direct URL.
 body = """
 <div class="wrap" id="imposition-wrap">
+  <h1 class="sr-only">Booklet Imposition</h1>
   <p class="tool-back"><a href="tools.html">&larr; All free tools</a></p>
   <div id="imposition-root"></div>
 </div>
@@ -2590,7 +2983,7 @@ page("bidding.html", "Bidding | Enperfeitas Studio",
 # ---------------------------------------------------------------- LINKS
 link_items = [
     ("studio.html", "The Studio"),
-    ("collectibles.html", "Collectibles"),
+    ("collectibles.html", "Made for You"),
     ("workshops.html", "Workshops"),
     ("newsletter.html", "Newsletter"),
     ("contact.html", "Contact"),
@@ -2737,7 +3130,201 @@ body = f"""
   </div>
 </section>
 """
-page("privacy-policy.html", "Privacy Policy | Enperfeitas Studio", "Enperfeitas Studio privacy policy: what information we collect, how it's used, and your rights.", body)
+# Dec 2026: the generated notice above is no longer published. It described things
+# the site does not do (user accounts, analytics, advertising trackers). The new,
+# accurate policy is written right below. Delete the old text once Suzete has
+# approved the new one.
+# page("privacy-policy.html", "Privacy Policy | Enperfeitas Studio", "Enperfeitas Studio privacy policy: what information we collect, how it's used, and your rights.", body)
+
+# ---------------------------------------------------------------- PRIVACY POLICY (Dec 2026)
+# Written from what the studio really does (checked in the website code, the
+# Google Apps Script automation and the Desk on 11 Dec 2026). If something
+# changes (a new service, a new form, analytics), change this text too.
+# Periods marked "proposed" in LEGAL-AUDIT-2026-12.md are Suzete's to confirm.
+COMPANY_HTML = ("Enperfeitas Studio, Gudmundr&aring;gatan 10, 162 43 V&auml;llingby, Sweden. "
+                "VAT no. SE920423738301. Email <a href=\"mailto:info@enperfeitas.com\">info@enperfeitas.com</a>.")
+
+privacy_sections = accordion([
+    ("1. Who is responsible for your data",
+     f"<p>{COMPANY_HTML}</p>"
+     "<p>Enperfeitas is a one-person studio run by Suzete. I am the data controller for "
+     "the personal data described here. Write to me about anything on this page.</p>"),
+    ("2. When you write to me or send a request",
+     "<p>When you email me, use the contact form, the &ldquo;Begin a commission&rdquo; questions "
+     "or the &ldquo;Design your own book&rdquo; page, your message reaches me as an ordinary "
+     "email, sent from your own email program. These forms do not store anything on a "
+     "server. I receive your name, email address, what you write and anything else you "
+     "choose to include (such as a phone number or the date you need something).</p>"
+     "<p><strong>Why:</strong> to answer you and, if you want, to plan and quote for your "
+     "piece or booking. <strong>Legal basis:</strong> taking steps at your request before "
+     "an agreement, and my legitimate interest in answering messages.</p>"
+     "<p>Emails are sorted into groups (such as &ldquo;Question&rdquo; or &ldquo;To ship&rdquo;) "
+     "by simple rules in a script in my own Google account, shown as labels in Gmail. To keep "
+     "track of what needs an answer, a private spreadsheet notes only the sender&rsquo;s name, "
+     "the subject, the dates and a link to the conversation, not the message itself. Finished "
+     "items are removed from that list after 30 days.</p>"
+     "<p>I sometimes use an AI writing assistant (Claude, by Anthropic) to help me draft a "
+     "reply. When I do, the text of the message I am answering is processed by that service "
+     "to produce the draft. I always read and send every reply myself.</p>"
+     "<p><strong>How long:</strong> as long as we are in contact about your request, and "
+     "then up to 24 months, so I can find our conversation if you come back. If the request "
+     "becomes an order, see section 3.</p>"),
+    ("3. When you buy, book or pay",
+     "<p>Payments go through <strong>Stripe</strong> (online), <strong>Zettle by PayPal</strong> "
+     "(card payments in the studio) and <strong>Understory</strong> (workshop bookings and "
+     "gift cards). Some sessions are booked through <strong>Acuity Scheduling</strong>. They "
+     "receive what they need to take the payment or booking: your name, email address, "
+     "payment details and, for goods that are sent, your delivery address. I never see or "
+     "store your card number.</p>"
+     "<p>I keep a record of each sale (what, when, how much, and your name and email) in my "
+     "own sales records and in my bookkeeping (<strong>Bokio</strong>). When you buy a PDF "
+     "guide, an automatic email sends you the file. After a workshop you get one follow-up "
+     "email about that workshop. These are service emails, not marketing.</p>"
+     "<p><strong>Legal basis:</strong> to fulfil our agreement, and the law (bookkeeping). "
+     "<strong>How long:</strong> bookkeeping records are kept for seven years, as Swedish "
+     "law (Bokf&ouml;ringslagen) requires. Delivery addresses stay with Stripe or Zettle and "
+     "are not copied into my records.</p>"),
+    ("4. The newsletter",
+     "<p>The newsletter runs on <strong>Substack</strong>. When you subscribe, Substack "
+     "handles your email address under "
+     "<a href=\"https://substack.com/privacy\" target=\"_blank\" rel=\"noopener\">its own "
+     "privacy policy</a>, and I can see the list of subscribers. <strong>Legal basis:</strong> "
+     "your consent. You can unsubscribe at any time with the link at the bottom of every "
+     "newsletter. The sign-up box on the Newsletter page only loads from Substack after you "
+     "click to show it.</p>"),
+    ("5. Bidding rounds",
+     "<p>If you sign up for an Artisan Edition bidding round, I keep your name and email "
+     "address in a private spreadsheet for that round only, to send you the invitation. "
+     "Only your first name is shown next to your bids. <strong>Legal basis:</strong> your "
+     "consent. <strong>How long:</strong> the sign-up list is deleted after each round; if "
+     "you win, the sale is kept as in section 3.</p>"),
+    ("6. Reviews and kind words",
+     "<p>If you send me a review or kind words about your piece or workshop, I may show it "
+     "on this website or on Instagram, with your first name, only after asking you. You can "
+     "ask me to take it down at any time.</p>"),
+    ("7. Visiting this website",
+     "<p>This website has <strong>no analytics, no advertising and no tracking</strong>. It "
+     "is a set of plain pages hosted by <strong>GitHub Pages</strong>. Like any web host, "
+     "GitHub records the IP address of each visit in its server logs to keep the service "
+     "secure; I cannot see those logs. The fonts are served from this site, not from "
+     "Google.</p>"
+     "<p>A few pages remember things in your own browser so they work as you expect, for "
+     "example your answers on the commission questions so you can finish later. That "
+     "information stays on your device and is never sent to me. The "
+     "<a href=\"cookie-policy.html\">Cookie Policy</a> lists each one.</p>"
+     "<p>Links to Instagram, Facebook, Substack, Stripe, Understory and Google Forms take "
+     "you to those services, where their own privacy policies apply.</p>"),
+    ("8. Who else handles your data",
+     "<p>Only the services named on this page, each for the purpose described: Google "
+     "(email, spreadsheets and the scripts that sort them), Anthropic (help drafting "
+     "replies), Stripe, Zettle by PayPal, Understory, Acuity Scheduling, Bokio, Substack "
+     "and GitHub. I do not sell your data or share it for advertising.</p>"
+     "<p>Some of these companies are based in the United States or use providers there. "
+     "Transfers outside the EU/EEA are covered by the EU&ndash;US Data Privacy Framework or "
+     "by the European Commission&rsquo;s standard contractual clauses.</p>"),
+    ("9. Your rights",
+     "<p>You have the right to see the data I hold about you, to have it corrected or "
+     "deleted, to limit or object to how I use it, to receive it in a portable format, and "
+     "to withdraw any consent at any time. Write to "
+     "<a href=\"mailto:info@enperfeitas.com\">info@enperfeitas.com</a>; I answer within "
+     "one month. Some records must be kept by law (bookkeeping), and I will tell you if "
+     "that applies.</p>"
+     "<p>If you think I handle your data wrongly, you can complain to the Swedish Authority "
+     "for Privacy Protection (Integritetsskyddsmyndigheten, "
+     "<a href=\"https://www.imy.se\" target=\"_blank\" rel=\"noopener\">imy.se</a>) or to "
+     "the authority where you live.</p>"),
+    ("10. Children",
+     "<p>This website and the online shop are meant for adults. If you are under 18, ask a "
+     "parent or guardian to get in touch with me on your behalf.</p>"),
+    ("11. Changes to this policy",
+     "<p>When the studio changes how it handles data, this page changes too, and the date at "
+     "the top is updated.</p>"),
+])
+body = f"""
+<section class="page-header wrap">
+  <h1>Privacy Policy</h1>
+  <p>Last updated: 11 December 2026</p>
+</section>
+<section>
+  <div class="wrap" style="max-width:720px;">
+    <p style="text-align:left;">This page explains, in plain words, what personal data Enperfeitas Studio receives, why, how long it is kept, who else handles it, and your rights. The short version: I only use your details to answer you, deliver what you buy or book, and keep the books. There are no trackers on this website.</p>
+    <div class="faq-list">
+      {privacy_sections}
+    </div>
+  </div>
+</section>
+"""
+page("privacy-policy.html", "Privacy Policy | Enperfeitas Studio", "How Enperfeitas Studio handles your personal data: what is collected, why, for how long, and your rights.", body)
+
+# ---------------------------------------------------------------- COOKIE POLICY (Dec 2026)
+# Checked 11 Dec 2026: the site sets no cookies of its own and loads no
+# analytics or advertising. The only third-party content that could set
+# cookies (the Substack sign-up box) loads after a click. What remains is
+# browser storage that is strictly necessary for a feature the visitor uses,
+# which needs no consent under the Swedish Electronic Communications Act
+# (LEK 9 kap. 28 §). So: no cookie banner. If analytics, a video embed, a map
+# or a pixel is ever added, this changes and a consent banner is needed first.
+body = """
+<section class="page-header wrap">
+  <h1>Cookie Policy</h1>
+  <p>Last updated: 11 December 2026</p>
+</section>
+<section>
+  <div class="wrap" style="max-width:720px;text-align:left;">
+    <h2>No tracking cookies</h2>
+    <p>This website sets no cookies of its own. It has no analytics, no advertising and no social-media tracking pixels, so there is nothing to accept or decline, and you will not see a cookie banner here.</p>
+    <h2>What a few pages remember in your browser</h2>
+    <p>Some pages store a small note in your own browser (called &ldquo;local storage&rdquo;) so that a feature you are using works. It never leaves your device and is not sent to me or anyone else. You can clear it at any time in your browser settings.</p>
+    <div class="table-scroll">
+    <table class="simple-table">
+      <thead><tr><th scope="col">Page</th><th scope="col">What is remembered</th><th scope="col">How long</th></tr></thead>
+      <tbody>
+        <tr><td>Begin a commission</td><td>Your answers, so you can come back and finish later</td><td>Until you send them or clear your browser</td></tr>
+        <tr><td>Bidding</td><td>Your personal bidding code from the invitation link, so you stay signed in to the round</td><td>Until you close the tab</td></tr>
+        <tr><td>Bidding</td><td>A copy of the piece&rsquo;s details, so the page loads faster</td><td>Until you clear your browser</td></tr>
+        <tr><td>Free tools</td><td>Whether you closed the &ldquo;support the tools&rdquo; note or already gave, and when it was last shown, so it does not keep appearing</td><td>Until you clear your browser</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <h2>Other services</h2>
+    <p>The newsletter sign-up box comes from Substack. It only loads after you click &ldquo;Show the sign-up box&rdquo;, and from then on Substack may set its own cookies, described in <a href="https://substack.com/privacy" target="_blank" rel="noopener">Substack&rsquo;s privacy policy</a>.</p>
+    <p>When you follow a link to Stripe, Understory, Instagram, Facebook or Google Forms, you leave this website, and that service&rsquo;s own cookie rules apply.</p>
+    <h2>Questions</h2>
+    <p>Write to <a href="mailto:info@enperfeitas.com">info@enperfeitas.com</a>. See also the <a href="privacy-policy.html">Privacy Policy</a>.</p>
+  </div>
+</section>
+"""
+page("cookie-policy.html", "Cookie Policy | Enperfeitas Studio", "Enperfeitas Studio uses no tracking cookies. What a few pages remember in your browser, and why.", body)
+
+# ---------------------------------------------------------------- ACCESSIBILITY (Dec 2026)
+body = """
+<section class="page-header wrap">
+  <h1>Accessibility</h1>
+  <p>Last updated: 11 December 2026</p>
+</section>
+<section>
+  <div class="wrap" style="max-width:720px;text-align:left;">
+    <p>I want everyone to be able to use this website, including with a keyboard, a screen reader, zoom or high-contrast settings. The site aims to meet the Web Content Accessibility Guidelines (WCAG) 2.1, level AA.</p>
+    <h2>What has been done</h2>
+    <ul>
+      <li>Every image has a written description.</li>
+      <li>Every page can be used with a keyboard alone, with a visible focus outline and a &ldquo;Skip to content&rdquo; link at the top.</li>
+      <li>Text and buttons have enough colour contrast, and nothing relies on colour alone.</li>
+      <li>Form fields have labels, and required fields say so in words.</li>
+      <li>Links that open a new tab say so to screen readers.</li>
+      <li>Animations are switched off if your device asks for reduced motion.</li>
+    </ul>
+    <h2>Known limits</h2>
+    <ul>
+      <li>The Box Maker and Booklet Imposition tools draw diagrams that a screen reader cannot describe in full. The measurements they work out are also shown as text.</li>
+      <li>Booking and payment pages are run by Understory, Stripe and Acuity. I cannot change how accessible they are.</li>
+    </ul>
+    <h2>Tell me if something does not work</h2>
+    <p>If anything on this site is hard to use for you, write to <a href="mailto:info@enperfeitas.com">info@enperfeitas.com</a>. I will fix it if I can, or help you another way, for example by sending you the information by email.</p>
+  </div>
+</section>
+"""
+page("accessibility.html", "Accessibility | Enperfeitas Studio", "How accessible the Enperfeitas Studio website is, its known limits, and how to report a problem.", body)
 
 # ---------------------------------------------------------------- REFUND POLICY
 body = f"""
@@ -2767,7 +3354,7 @@ body = f"""
     <h2>Disputes</h2>
     <p>If we cannot agree, you can take the matter to the Swedish National Board for Consumer Disputes (Allm&auml;nna reklamationsn&auml;mnden), <a href="https://www.arn.se" target="_blank" rel="noopener">arn.se</a>. Consumer advice is available from Konsumentverket and the municipal consumer advisers.</p>
     <h2>Contact</h2>
-    <p>Enperfeitas Studio, Gudmundr&aring;gatan 10, V&auml;llingby, Sweden. Organisation number SE920423738301. Email <a href="mailto:info@enperfeitas.com">info@enperfeitas.com</a>.</p>
+    <p>{COMPANY_HTML}</p>
     <h2>Withdrawal form</h2>
     <p>Copy this into an email to <a href="mailto:info@enperfeitas.com">info@enperfeitas.com</a> if you wish to withdraw:</p>
     <div style="border:1px solid var(--line);border-radius:10px;padding:16px 20px;background:#fafafa;">
@@ -2809,13 +3396,13 @@ page("shipping-info.html", "Shipping Info | Enperfeitas Studio", "Enperfeitas St
 body = f"""
 <section class="page-header wrap">
   <h1>Terms of Service</h1>
-  <p>Last updated: November 18, 2026</p>
+  <p>Last updated: 11 December 2026</p>
 </section>
 <section>
   <div class="wrap" style="max-width:720px;">
     <p>These terms apply when you buy from Enperfeitas Studio online. They do not limit your rights as a consumer under Swedish law.</p>
     <h2>Who we are</h2>
-    <p>Enperfeitas Studio, Gudmundr&aring;gatan 10, V&auml;llingby, Sweden. Organisation number SE920423738301. Email <a href="mailto:info@enperfeitas.com">info@enperfeitas.com</a>.</p>
+    <p>{COMPANY_HTML}</p>
     <h2>Prices and payment</h2>
     <p>Prices are in Swedish kronor (SEK) and include VAT (moms) for consumers. Shipping costs are added at checkout. Payment is handled by Stripe. We do not see or store your card details. Your purchase is confirmed when payment is completed and you receive a confirmation email.</p>
     <h2>Delivery</h2>
@@ -2829,9 +3416,13 @@ body = f"""
     <h2>Workshops</h2>
     <p>Workshop booking and cancellation terms are shown on each workshop page. We may cancel a workshop because of illness or too few participants, and if we do, you receive a full refund.</p>
     <h2>Bidding rounds</h2>
-    <p>Artisan Edition pieces are offered in invitation-only bidding rounds. The rules for each round are shown on the <a href="bidding.html">bidding page</a>.</p>
+    <p>Artisan Edition pieces are offered in invitation-only bidding rounds. The rules for each round are shown on the <a href="bidding.html">bidding page</a>. A bidding round is not a public auction, so if you win a finished piece and pay for it, the 14-day right of withdrawal applies as for any online purchase. Pieces made to your own wishes are custom-made, as described under Bespoke work.</p>
+    <h2>Tools and product safety</h2>
+    <p>Bookbinding tools such as awls, needles, knives and the punching cradle have sharp points or edges. Use them as shown in the guides, keep them away from children, and store them safely. Manufacturer and seller: Enperfeitas Studio, Gudmundr&aring;gatan 10, 162 43 V&auml;llingby, Sweden, <a href="mailto:info@enperfeitas.com">info@enperfeitas.com</a>.</p>
+    <h2>Reviews</h2>
+    <p>The reviews on this website were written by people who took a workshop or bought from the studio, and each one matches a real booking or order. They are not paid for.</p>
     <h2>Guides, tools and content</h2>
-    <p>Digital guides and the free tools are for your personal use. Please do not copy, resell or share the guides. The text, images and designs on this website belong to Enperfeitas Studio. The free tools are offered as they are, without any guarantee that they suit your purpose.</p>
+    <p>Digital guides and the free tools are for your personal use. Please do not copy, resell or share the guides. The text, photographs, illustrations and designs on this website belong to Enperfeitas Studio unless another creator is named, and may not be used without permission. Pieces made with a technique developed by another bookbinder are credited to them. The free tools are offered as they are, without any guarantee that they suit your purpose.</p>
     <h2>Personal data</h2>
     <p>How we handle your personal data is described in our <a href="privacy-policy.html">Privacy Policy</a>.</p>
     <h2>Disputes and applicable law</h2>
@@ -2997,7 +3588,8 @@ SITEMAP_PAGES = ["index", "about", "studio", "studio-membership", "workshops",
                  "book-workshop-space", "collectibles", "bespoke-binding",
                  "bespoke-boxes", "latest-work", "shop", "newsletter", "tools",
                  "box-maker", "booklet-imposition", "onboarding", "contact",
-                 "shipping-info", "refund-policy", "privacy-policy", "terms-of-service"]
+                 "shipping-info", "refund-policy", "privacy-policy", "cookie-policy",
+                 "terms-of-service", "accessibility"]
 with open(os.path.join(DIST, "sitemap.xml"), "w", encoding="utf-8") as f:
     f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
     for _s in SITEMAP_PAGES:
